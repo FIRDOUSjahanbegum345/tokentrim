@@ -17,6 +17,23 @@ Open Graph card.
 - **Private lead data.** Email and company name are stored privately and never
   included in public report payloads, HTML, or OG images.
 
+**Live URL:** [TODO: VERIFY live URL]
+
+## Screenshots and demo
+
+These are placeholders. Replace each one with a real capture or recording from
+the deployed app; do not ship with placeholder files.
+
+![Home page with the sample stack and results — TODO: VERIFY](docs/screenshots/01-home-results.png)
+
+![Lever breakdown and per-line savings — TODO: VERIFY](docs/screenshots/02-lever-breakdown.png)
+
+![Public report page and OG card — TODO: VERIFY](docs/screenshots/03-public-report.png)
+
+![Plain-English intake with inferred fields highlighted — TODO: VERIFY](docs/screenshots/04-ai-intake-inferred.png)
+
+**Demo video:** [TODO: VERIFY demo video link]
+
 ## Stack
 
 | Layer | Choice |
@@ -40,6 +57,14 @@ npm install
 cp .env.example .env.local   # optional for the calculator; required for AI + reports
 npm run dev                  # http://localhost:3000
 ```
+
+- **Install:** `npm install` (Node.js `>=22.12.0`).
+- **Run locally:** `npm run dev`, then open `http://localhost:3000`.
+- **Env vars:** copy `.env.example` to `.env.local` and fill what you need. The
+  calculator runs with none; the table below lists every variable.
+- **Deploy:** push to a Git remote, import the repo in Vercel with the standard
+  Next.js preset, add the env vars, run `supabase/schema.sql`, and set
+  `NEXT_PUBLIC_SITE_URL`. Full steps are in "Deployment on Vercel" below.
 
 **It runs without any env vars.** With no `.env.local`:
 
@@ -130,6 +155,45 @@ row locks inside the RPCs.
 callers wait on the row lock and re-check the predicate. `settle_llm_spend`
 releases the reservation and adds actual cost clamped to the reserved amount,
 so tracked spend can never exceed the cap.
+
+## Decisions
+
+1. **Groq's cache and batch discounts do not stack; the engine still applies
+   them in the required order.** Groq's docs state that prompt-caching and
+   batch discounts do not stack. The spec requires cache-then-batch, so a Groq
+   line that uses both levers can look slightly more optimistic than Groq's
+   real billing. We keep the fixed lever order for every provider and show the
+   caveat in the model's batch note and in the UI assumptions instead of
+   special-casing one provider.
+2. **DeepSeek has two current models, so it has no mid-tier row.** DeepSeek's
+   live pricing page lists only DeepSeek V4 Pro (flagship) and DeepSeek V4.1
+   Flash (`deepseek-flash`, smallest). Rather than invent a third model to fill
+   the mid-tier slot, the catalog records the two real models and documents the
+   gap. DeepSeek therefore offers flagship and smallest only.
+3. **Routing is often $0 because the Downgrade lever already selects the
+   smallest qualifying tier.** The quality-tier rule says a smallest-tier model
+   only meets `good_enough`/`cheapest_that_works` on classification and
+   summarisation, where it is usually already the cheapest qualifying model. So
+   Model downgrade picks it first, the selected model is already smallest-tier,
+   and Smart routing has nothing cheaper to move traffic to. Routing only
+   applies when the selected model is still flagship or mid-tier and a
+   same-provider smallest model also qualifies. The UI explains the $0 honestly
+   instead of forcing a routing saving that does not exist.
+4. **Quality tiers are a transparent heuristic, not provider benchmarks.** No
+   provider publishes per-task quality tiers in its pricing docs. We use one
+   deterministic rule (flagship = flagship everywhere; mid = flagship on
+   classification/summarisation, mid elsewhere; smallest = mid on those two,
+   smallest elsewhere) and keep it in `src/data/models.ts` so it can be
+   replaced with real evals per workload.
+5. **The AI is optional and never touches the money.** Only plain-English
+   intake calls an LLM, and it returns a strictly validated workload draft that
+   the user reviews before any calculation. All cost math is pure, deterministic
+   TypeScript, so the calculator works with no AI and no env vars, and the same
+   workload always gives the same result on the server and the client.
+6. **Fail closed on limits, fail open to the manual form.** Rate limits and the
+   $5/day LLM cap live in Postgres (not process memory) so Vercel cold starts
+   cannot reset them. When storage, the cap, or the LLM is unavailable, intake
+   returns `fallback: "manual"` and the manual calculator keeps working.
 
 ## Scripts
 
@@ -343,7 +407,10 @@ tests/schemas.test.ts          7 schema tests
 PRICING_SOURCES.md             Every price source URL + check date + notes
 ```
 
-## Testing
+## Testing and CI
+
+`.github/workflows/ci.yml` runs `npm ci`, `npm run lint`, `npm run typecheck`,
+and `npm test` on every push to `main` and every pull request to `main`.
 
 ```bash
 npm run lint
