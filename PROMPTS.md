@@ -80,11 +80,16 @@ Request options (`callIntakeLlm` in `src/lib/server/llm.ts`):
 {
   "model": "<LLM_MODEL>",
   "temperature": 0,
-  "max_completion_tokens": 1200,
+  "max_completion_tokens": 800,
   "response_format": { "type": "json_object" },
   "timeout": "12000 ms via AbortController"
 }
 ```
+
+Spend reservation (`src/lib/server/spend.ts`): with the default budget rates of
+$2 input / $10 output per 1M tokens, each request reserves
+`8000 input tokens × $2/1M + 800 output tokens × $10/1M = $0.024`. Under the
+$5.00 daily cap that allows about **208 calls per UTC day**.
 
 ## Zod schema (from `src/lib/schemas.ts`)
 
@@ -155,8 +160,8 @@ export const intakeDraftSchema = z
   field must be named in `inferredFields`. The UI highlights those fields in
   amber with an "Inferred" badge, and nothing is calculated until the user
   clicks "Looks right — run the numbers".
-- **Deterministic settings.** `temperature: 0`, JSON response mode, and a
-  1200-token completion cap keep replies short and repeatable.
+- **Deterministic settings.** `temperature: 0`, JSON response mode, and an
+  800-token completion cap keep replies short and repeatable.
 
 ## Early broken input and fixes
 

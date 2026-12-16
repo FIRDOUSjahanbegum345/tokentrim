@@ -1,8 +1,9 @@
 # Tests
 
-TokenTrim uses Vitest 5.1.2. All tests are pure unit tests: they import the
-cost engine, the catalog, and the Zod schemas. No network, no Supabase, no
-browser.
+TokenTrim uses Vitest 5.1.2. All tests are unit tests: they import the cost
+engine, the catalog, the Zod schemas, and the API route handlers. Route tests
+mock Supabase, rate limits, spend, reports, and email, so there is no network,
+no Supabase, and no browser.
 
 ## Run
 
@@ -10,7 +11,7 @@ browser.
 npm test        # vitest run
 ```
 
-Last local run on the checked-in code: **2 files, 19 tests passed**.
+Last local run on the checked-in code: **3 files, 24 tests passed**.
 
 Related checks (run in CI too):
 
@@ -28,8 +29,10 @@ request to `main`.
 
 - `tests/cost-engine.test.ts` — 12 tests, `describe("TokenTrim cost engine")`
 - `tests/schemas.test.ts` — 7 tests, `describe("Zod schemas")`
+- `tests/api-routes.test.ts` — 5 tests, `describe("POST /api/intake")` and
+  `describe("POST /api/reports")`
 
-## All 19 tests
+## All 24 tests
 
 ### `tests/cost-engine.test.ts` (12)
 
@@ -109,10 +112,27 @@ request to `main`.
    the slug/workload/result shape, rejects leaked `email`/`companyName`, rejects
    a non-numeric current cost, and rejects a short slug.
 
+### `tests/api-routes.test.ts` (5)
+
+1. **`POST /api/intake` returns 400 with `fallback: "manual"` on too-short
+   input without touching storage** — `{ text: "hi" }` returns 400
+   `INVALID_INPUT`; Supabase, rate limit, and spend reservation are not called.
+2. **`POST /api/intake` returns 503 with `fallback: "manual"` when
+   `LLM_API_KEY` is missing** — returns 503 `AI_UNAVAILABLE`; no reservation is
+   made.
+3. **`POST /api/intake` returns 503 with `fallback: "manual"` when the daily
+   spend cap is reached** — `reserve_llm_spend` returns `reserved: false`;
+   returns 503 `DAILY_CAP_REACHED` and reserves `$0.024` against the `$5` cap.
+4. **`POST /api/reports` returns 400 when workload is a raw array instead of
+   `{ lines: }`** — returns 400; nothing is saved and storage is not touched.
+5. **`POST /api/reports` returns 200 `skipped: true` when the website honeypot
+   is non-empty** — returns `{ ok: true, skipped: true, slug: null, url: null,
+   emailSent: false }`; Supabase, report save, and email are not called.
+
 ## What is not covered by automated tests
 
-There are no automated tests for API routes, Supabase RPCs, Resend email, the
-AI call, `/r/[id]`, or the OG image. Those paths were exercised manually
-without live credentials (validation, honeypot, 404, fallback 503, and the
-generic OG PNG work). Live AI, rate-limit 429, daily cap 503, report saving,
-and Resend sending still need a real end-to-end check with credentials.
+Route tests cover validation, missing AI config, daily cap, raw-array workload,
+and the honeypot with mocked dependencies. They do not cover live Supabase
+RPCs, a real LLM call, Resend email, `/r/[id]`, or the OG image. Live AI,
+rate-limit 429, report saving, and Resend sending still need a real end-to-end
+check with credentials.

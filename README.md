@@ -103,8 +103,8 @@ Optional budget-accounting overrides (not in the required list, documented in
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `LLM_BUDGET_INPUT_USD_PER_MTOK` | `30` | Worst-case reservation rate for input tokens |
-| `LLM_BUDGET_OUTPUT_USD_PER_MTOK` | `180` | Worst-case reservation rate for output tokens |
+| `LLM_BUDGET_INPUT_USD_PER_MTOK` | `2` | Budget rate for input tokens (matches catalog mid-tier) |
+| `LLM_BUDGET_OUTPUT_USD_PER_MTOK` | `10` | Budget rate for output tokens (matches catalog mid-tier) |
 | `IP_HASH_SALT` | built-in fallback | Optional extra salt for hashed rate-limit keys |
 
 ### LLM budget accounting
@@ -113,11 +113,12 @@ Before each LLM call the server reserves a worst-case cost in
 `daily_llm_spend`:
 
 ```
-reserve = ceil6(8000 prompt tokens x input rate + 1200 completion tokens x output rate)
+reserve = ceil6(8000 prompt tokens x input rate + 800 completion tokens x output rate)
 ```
 
-With the default $30 / $180 per 1M rates this is about **$0.456 per request**,
-so at most 10 calls can reserve under the $5.00 daily cap. After the call
+With the default $2 / $10 per 1M rates (the catalog's mid-tier rate) this is
+`8000 x $2/1M + 800 x $10/1M = $0.024` per request, so about **208 calls per
+UTC day** can reserve under the $5.00 daily cap (5 / 0.024 = 208.33). After the call
 (including failures), the reservation is settled to the actual token cost
 clamped to the reserved amount. If the LLM omits usage, the worst-case amount
 is kept, which is conservative. The spend date captured at reservation time is
@@ -233,7 +234,7 @@ so tracked spend can never exceed the cap.
 - Persistent daily spend cap: reserves before each call and settles after;
   returns **503** with `fallback: "manual"` when the budget is used up.
 - 12-second upstream timeout (`AbortController`), `temperature: 0`,
-  `max_completion_tokens: 1200`, JSON response mode.
+  `max_completion_tokens: 800`, JSON response mode.
 - The reply must be strict JSON matching Zod (`intakeDraftSchema`), including
   valid provider/model pairs and an `inferredFields` list per line.
 - Every failure (missing env, rate limit, cap, timeout, network, bad HTTP, bad
@@ -404,6 +405,7 @@ src/lib/
 src/lib/server/                Env, Supabase, rate limit, spend, LLM, reports, email (server-only)
 tests/cost-engine.test.ts      12 engine tests
 tests/schemas.test.ts          7 schema tests
+tests/api-routes.test.ts       5 route tests (mocked Supabase/rate limit/spend/LLM)
 PRICING_SOURCES.md             Every price source URL + check date + notes
 ```
 
@@ -419,7 +421,7 @@ npm test
 npm run build
 ```
 
-`npm test` runs 19 Vitest tests:
+`npm test` runs 24 Vitest tests:
 
 - **Cost engine (12):** baseline token math; downgrade honoring each quality
   requirement with explicit models and prices; never upgrading to a pricier
@@ -433,6 +435,11 @@ npm run build
   `inferredFields` de-duplication; report defaults and email normalization;
   bad email, unknown report fields, and bad spend band; stored result
   validation and PII-free public report strictness.
+- **API routes (5):** `/api/intake` 400 with `fallback: "manual"` on too-short
+  input without touching storage; 503 `fallback: "manual"` when `LLM_API_KEY`
+  is missing; 503 `DAILY_CAP_REACHED` when the daily cap is hit (and a
+  `$0.024` reservation per call); `/api/reports` 400 for a raw array workload;
+  `/api/reports` 200 `skipped: true` for a filled honeypot without saving.
 
 ## Deployment on Vercel
 

@@ -79,17 +79,49 @@ run `supabase/schema.sql` on a real project, add env vars, verify Resend
 sending domain, test the live AI and report paths end to end, and run mobile
 Lighthouse on the deployed URL.
 
-## Day 2 — [TODO: VERIFY date]
+## Day 2 — 2026-12-16
 
-**Hours worked:** [TODO: VERIFY]
+**Hours worked:** Not tracked precisely (single working session on 2026-12-16).
 
-**Shipped today:** [TODO: VERIFY]
+**Shipped today:**
 
-**Learned:** [TODO: VERIFY]
+- Tightened `/api/intake` spend reservation: lowered
+  `LLM_MAX_COMPLETION_TOKENS` from 1200 to 800 (enough for up to 12 workload
+  JSON lines) and changed the default budget rates from $30 / $180 to $2 / $10
+  per 1M tokens (the catalog's mid-tier rate). Each request now reserves
+  `8000 x $2/1M + 800 x $10/1M = $0.024`, so the $5/day cap serves about 208
+  calls instead of 10. The deterministic cost engine math was not changed.
+- Updated `.env.example`, `README.md`, `ARCHITECTURE.md`, and `PROMPTS.md` so
+  every documented number matches (800 completion tokens, $2 / $10 defaults,
+  $0.024 reservation, ~208 calls/day).
+- Added `tests/api-routes.test.ts` with 5 route-level tests: `/api/intake` 400
+  with `fallback: "manual"` on too-short input without touching storage; 503
+  `fallback: "manual"` when `LLM_API_KEY` is missing; 503 `DAILY_CAP_REACHED`
+  when the daily cap is hit (also asserting the `$0.024` reservation against
+  the `$5` cap); `/api/reports` 400 for a raw array workload; `/api/reports`
+  200 `skipped: true` when the website honeypot is filled. Total tests: 3
+  files, 24 tests. Updated `TESTS.md` and `README.md`.
+- Replaced the `[TODO: VERIFY]` model-card entries in `MODEL_TIERS.md` with
+  official public model-card / overview URLs for all 6 providers, checked on
+  2026-12-16. Stated honestly that no separate per-provider benchmark page was
+  confirmed for Mistral AI, DeepSeek, or Groq hosted models.
+- Ran `npm run lint`, `npm run typecheck`, `npm test` (24 passed), and
+  `npm run build`.
 
-**Stuck on:** [TODO: VERIFY]
+**Learned:** A conservative budget reservation can quietly throttle a
+product. Matching the budget rates to the catalog's mid-tier rate and capping
+output at 800 tokens raised the daily intake limit from 10 to about 208 calls
+without touching the deterministic cost engine. Route handlers can be tested
+directly in Vitest by mocking `server-only` and the Supabase, rate-limit,
+spend, report, and email modules.
 
-**Tomorrow:** [TODO: VERIFY]
+**Stuck on:** Still no live Supabase, Resend, LLM, or Vercel credentials, so
+live AI drafting, the 429 rate limit, report saving, Resend email, and a
+deployed URL remain unverified end to end.
+
+**Tomorrow:** Deploy to Vercel, run `supabase/schema.sql` on a real project,
+add env vars, verify Resend sending, test the live AI and report paths, and
+run mobile Lighthouse on the deployed URL.
 
 ## Day 3 — [TODO: VERIFY date]
 

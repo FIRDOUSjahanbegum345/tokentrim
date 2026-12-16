@@ -58,21 +58,26 @@ only two current text models, so rows 13 and 14 are flagship and smallest.
 
 ## Public docs and benchmark sources
 
-Pricing and model documentation (checked 2026-12-15; full URLs in
-`PRICING_SOURCES.md`):
+Pricing and model documentation (pricing checked 2026-12-15, full URLs in
+`PRICING_SOURCES.md`; public model-card / overview URLs checked 2026-12-16):
 
-| Provider | Public pricing / docs URL | Independent benchmark |
+| Provider | Public pricing / docs URL | Official model card / overview URL |
 | --- | --- | --- |
-| OpenAI | https://developers.openai.com/api/docs/pricing | [TODO: VERIFY — link the current OpenAI model card / eval page you used] |
-| Anthropic | https://platform.claude.com/docs/en/about-claude/pricing | [TODO: VERIFY — link the current Claude model card / eval page] |
-| Google Gemini | https://ai.google.dev/gemini-api/docs/pricing (AI Studio: https://aistudio.google.com/docs/pricing) | [TODO: VERIFY — link Gemini model card / benchmark page] |
-| Mistral AI | https://docs.mistral.ai/inference/pricing?currency=usd | [TODO: VERIFY — link Mistral model card / benchmark page] |
-| DeepSeek | https://api-docs.deepseek.com/quick_start/pricing | [TODO: VERIFY — link DeepSeek model card / benchmark page] |
-| Groq | https://console.groq.com/docs/models | [TODO: VERIFY — link the hosted model cards (GPT-OSS 120B/20B, Qwen3.8 27B)] |
+| OpenAI | https://developers.openai.com/api/docs/pricing | https://developers.openai.com/api/docs/models (per-model pages, e.g. https://developers.openai.com/api/docs/models/gpt-6.3-astra) |
+| Anthropic | https://platform.claude.com/docs/en/about-claude/pricing | https://www.anthropic.com/system-cards (system cards per Claude model; models overview: https://platform.claude.com/docs/en/models/overview) |
+| Google Gemini | https://ai.google.dev/gemini-api/docs/pricing (AI Studio: https://aistudio.google.com/docs/pricing) | https://deepmind.google/models/model-cards/ (per-model cards: https://deepmind.google/models/model-cards/gemini-4-carbon/, https://deepmind.google/models/model-cards/gemini-4-hydrogen/, https://deepmind.google/models/model-cards/gemini-3-5-flash-lite/) |
+| Mistral AI | https://docs.mistral.ai/inference/pricing?currency=usd | https://docs.mistral.ai/models/overview (per-model pages, e.g. https://docs.mistral.ai/models/mistral-large-4-0, https://docs.mistral.ai/models/mistral-small-4-0-26-03) |
+| DeepSeek | https://api-docs.deepseek.com/quick_start/pricing | Hugging Face model cards: https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro and https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash (API model list: https://api-docs.deepseek.com/quick_start/pricing) |
+| Groq | https://console.groq.com/docs/models | Hosted model pages: https://console.groq.com/docs/model/openai/gpt-oss-120b, https://console.groq.com/docs/model/openai/gpt-oss-20b, https://console.groq.com/docs/model/qwen/qwen3.8-27b |
 
-Do not treat the heuristic table above as a benchmark result. If you add a
-public benchmark column, record the exact URL, the benchmark name, the date,
-and the task match (for example, code generation vs reasoning).
+No provider-specific public benchmark page could be confirmed on 2026-12-16
+for Mistral AI, DeepSeek, or Groq's hosted models beyond the model pages
+above; those pages summarize capabilities, not comparable per-task benchmark
+tables. Anthropic's system cards and Gemini's model cards include safety and
+capability evaluations. Do not treat the heuristic table above as a benchmark
+result. If you add a public benchmark column, record the exact URL, the
+benchmark name, the date, and the task match (for example, code generation vs
+reasoning).
 
 ## Judgment notes
 

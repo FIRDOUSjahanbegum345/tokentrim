@@ -63,7 +63,7 @@ flowchart LR
    the daily cap.
 4. **One LLM call.** `callIntakeLlm` sends the catalog-built system prompt and
    the user text to an OpenAI-compatible chat endpoint with
-   `temperature: 0`, `max_completion_tokens: 1200`, JSON response mode, and a
+   `temperature: 0`, `max_completion_tokens: 800`, JSON response mode, and a
    12-second `AbortController` timeout. The prompt tells the model to extract
    workload lines and never to calculate costs or recommend models.
 5. **Strict parse.** `parseIntakeDraft` strips markdown fences, takes the
@@ -108,17 +108,17 @@ flowchart LR
   public reports, and OG images never call an LLM.
 - **Input bound:** 1500 characters of user text plus a fixed system prompt
   built from the 17-row catalog.
-- **Output bound:** `max_completion_tokens: 1200`.
+- **Output bound:** `max_completion_tokens: 800` (enough for up to 12 workload
+  JSON lines).
 - **Budget reservation:** `worstCaseRequestCostUsd` reserves
-  `8000 input tokens × $30/1M + 1200 output tokens × $180/1M = $0.456` per
+  `8000 input tokens × $2/1M + 800 output tokens × $10/1M = $0.024` per
   request (rates overridable with `LLM_BUDGET_INPUT_USD_PER_MTOK` and
-  `LLM_BUDGET_OUTPUT_USD_PER_MTOK`). The $30 / $180 rates cover the most
-  expensive models in the catalog, so actual usage at the budget rates cannot
-  exceed the reservation.
+  `LLM_BUDGET_OUTPUT_USD_PER_MTOK`). The default $2 / $10 rates match the
+  catalog's mid-tier rate.
 - **$5/day cap in Supabase:** `reserve_llm_spend` only updates the day's row
   while `reserved_usd + actual_usd + amount <= 5`. The row lock serializes
-  concurrent callers. At $0.456 per request, at most **10 calls per UTC day**
-  can reserve under the $5 default cap; request 11 gets HTTP 503 with
+  concurrent callers. At $0.024 per request, about **208 calls per UTC day**
+  can reserve under the $5 default cap; request 209 gets HTTP 503 with
   `code: "DAILY_CAP_REACHED"` and `fallback: "manual"`.
 - **Settlement:** after the call (success or failure), the reservation is
   released and actual token cost is added, clamped to the reservation. If the
