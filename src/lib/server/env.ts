@@ -39,11 +39,11 @@ export function readServerEnv(): ServerEnv {
     dailyLlmSpendCapUsd: positiveNumberEnv("DAILY_LLM_SPEND_CAP_USD", 5),
     llmBudgetInputUsdPerMTok: positiveNumberEnv(
       "LLM_BUDGET_INPUT_USD_PER_MTOK",
-      30,
+      2,
     ),
     llmBudgetOutputUsdPerMTok: positiveNumberEnv(
       "LLM_BUDGET_OUTPUT_USD_PER_MTOK",
-      180,
+      10,
     ),
   };
 }

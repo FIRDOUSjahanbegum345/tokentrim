@@ -7,14 +7,13 @@ import { z } from "zod";
  * Budget accounting for the single LLM call.
  *
  * The prompt is capped at 1500 characters plus a short system prompt, and the
- * completion is capped at 1200 tokens. We reserve a deliberately generous
+ * completion is capped at 800 tokens. We reserve a deliberately generous
  * input ceiling and the completion cap before calling the LLM. Default budget
- * rates ($30 input / $180 output per 1M tokens) cover the most expensive
- * standard models in our catalog, so actual usage at the configured budget
- * rates can never exceed the reservation.
+ * rates ($2 input / $10 output per 1M tokens) match the catalog's mid-tier
+ * rate, so each request reserves 8000 × $2/1M + 800 × $10/1M = $0.024.
  */
 export const LLM_MAX_INPUT_TOKENS = 8_000;
-export const LLM_MAX_OUTPUT_TOKENS = 1_200;
+export const LLM_MAX_OUTPUT_TOKENS = 800;
 
 export interface BudgetRates {
   inputUsdPerMTok: number;

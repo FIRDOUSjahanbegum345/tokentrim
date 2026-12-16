@@ -13,7 +13,7 @@ import { INFERRABLE_FIELDS } from "@/lib/types";
 import type { ServerEnv } from "@/lib/server/env";
 
 export const LLM_TIMEOUT_MS = 12_000;
-export const LLM_MAX_COMPLETION_TOKENS = 1_200;
+export const LLM_MAX_COMPLETION_TOKENS = 800;
 
 export type LlmCallResult =
   | {
